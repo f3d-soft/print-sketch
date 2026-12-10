@@ -1,0 +1,28 @@
+[package]
+name = "sketch-print"
+description = "Sketch Print: a SolidCraft exporter that writes a sketch as a PDF at actual size, tiled over several pages when it is larger than the paper"
+version = "0.1.1"
+edition = "2021"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[features]
+default = []
+# Build the Print Sketch command plugin instead of the Sketch Print exporter.
+print = []
+
+[dependencies]
+wit-bindgen = "0.36"
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]

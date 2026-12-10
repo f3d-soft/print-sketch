@@ -1,0 +1,55 @@
+PRINT SKETCH FOR SOLIDCRAFT - TESTER NOTES
+==========================================
+
+Prints a SolidCraft sketch at actual size (1:1), for full-size paper templates.
+A sketch larger than the paper is spread over several pages that tape together.
+
+
+WHAT YOU NEED
+- Windows 10 or 11.
+- SolidCraft 0.60 or newer, installed in the usual place (C:\Program Files\SolidCraft).
+- A printer.
+
+
+INSTALLING
+1. Run the setup program. Windows may say "Windows protected your PC" because the
+   installer is not signed: choose "More info", then "Run anyway".
+2. Setup asks for administrator rights (it installs to Program Files).
+3. When it finishes, the "SolidCraft Print Helper" icon is in the tray (by the clock;
+   it may be under the ^ arrow). It starts by itself every time you log on.
+4. The helper puts the Print Sketch plugin into SolidCraft for you. A tray message says
+   when it is ready. If SolidCraft was open, close it and open it again.
+
+
+PRINTING
+1. Open a design with a sketch. Either edit the sketch you want, or have only one.
+2. Sketch tab > "Print sketch" (also File > "Print sketch...").
+3. A form shows the options: paper (Letter, A4, Legal, Tabloid, A3), orientation,
+   margins, overlap between pages, line width. The defaults are fine. Click Run.
+4. The Windows print dialog appears. Pick your printer and click Print.
+   The paper and orientation are already set to match the sketch's pages.
+
+CHECKING THE SIZE
+Every page has two scale bars at the bottom: 100 mm and 4 in.
+Measure them with a ruler. Also measure something in the sketch whose size you know.
+
+
+LARGE SKETCHES (SEVERAL PAGES)
+Pages are named A1, A2, B1 ... (row letter, column number). Each edge names the page
+that joins there. Trim the right or lower page along its dashed line, lay it over its
+neighbour, line up the blue target marks, and tape.
+
+
+WHAT TO REPORT
+- Windows version, SolidCraft version, printer model.
+- What you printed (one page or several, paper size).
+- The scale bar measurements, and any size that came out wrong (by how much, and
+  whether across or down the page).
+- Anything confusing or broken. Please include the helper's log:
+    %LOCALAPPDATA%\SolidCraft Print Helper\helper.log
+  (paste that line into the Explorer address bar).
+
+
+UNINSTALLING
+Settings > Apps > "Print Sketch for SolidCraft" > Uninstall. This also takes the
+Print Sketch plugin out of SolidCraft.

@@ -1,0 +1,102 @@
+{
+  "id": "print-sketch",
+  "name": "Print Sketch",
+  "version": "0.1.1",
+  "description": "Prints a sketch at actual size: lays it out as a PDF (tiled when larger than the paper, with scale bars) for the SolidCraft Print Helper, which shows the print dialog, prints it and deletes it.",
+  "capabilities": [
+    "commands@0.2"
+  ],
+  "runtime": {
+    "module": "print-sketch.wasm",
+    "commands": [
+      "document.inspect",
+      "sketch.inspect"
+    ],
+    "permissions": {
+      "files": [
+        {
+          "name": "print",
+          "write": true
+        }
+      ],
+      "clock": true
+    },
+    "entries": [
+      {
+        "name": "print",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "sketch": {
+              "type": "string",
+              "title": "Sketch (empty: the one being edited, or the only one)",
+              "default": ""
+            },
+            "paper": {
+              "type": "string",
+              "title": "Paper",
+              "enum": [
+                "letter",
+                "a4",
+                "legal",
+                "tabloid",
+                "a3"
+              ],
+              "default": "letter"
+            },
+            "orientation": {
+              "type": "string",
+              "title": "Orientation",
+              "enum": [
+                "auto",
+                "portrait",
+                "landscape"
+              ],
+              "default": "auto"
+            },
+            "margin_mm": {
+              "type": "number",
+              "title": "Margin (mm): what the printer can't reach",
+              "minimum": 3,
+              "maximum": 30,
+              "default": 10
+            },
+            "overlap_mm": {
+              "type": "number",
+              "title": "Overlap between tiled pages (mm)",
+              "minimum": 5,
+              "maximum": 50,
+              "default": 15
+            },
+            "line_mm": {
+              "type": "number",
+              "title": "Line width (mm)",
+              "minimum": 0.05,
+              "maximum": 1,
+              "default": 0.2
+            }
+          },
+          "x-solidcraft-preview": false
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Sketch",
+            "label": "Print sketch"
+          },
+          {
+            "kind": "menu",
+            "name": "File",
+            "label": "Print sketch…"
+          }
+        ]
+      }
+    ],
+    "limits": {
+      "fuel": 20000000000,
+      "memory_mib": 64,
+      "deadline_ms": 30000
+    }
+  }
+}

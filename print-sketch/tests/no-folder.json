@@ -1,0 +1,1 @@
+{"entry": "print", "design": "mix.sc", "params": {}, "grants": {}, "expect": {"error": "permission_denied"}}

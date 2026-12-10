@@ -1,0 +1,1 @@
+{"entry": "print", "design": "hard.sc", "params": {"sketch": "Hard", "paper": "a4", "orientation": "portrait"}, "expect": {"reply": {"result": {"pages": 2}}}}

@@ -1,0 +1,31 @@
+{
+  "id": "sketch-print",
+  "name": "Sketch Print",
+  "version": "0.1.1",
+  "description": "Writes a sketch as a PDF at actual size, for printing a full-size template. A sketch larger than the paper is tiled over several pages with alignment marks; every page has a scale bar to check the print with a ruler.",
+  "capabilities": ["formats@0.2"],
+  "runtime": {
+    "module": "sketch-print.wasm",
+    "commands": ["document.inspect", "sketch.inspect"],
+    "entries": [
+      {
+        "name": "pdf",
+        "kind": "exporter",
+        "extensions": ["pdf"],
+        "label": "Sketch at actual size (PDF)",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "sketch": {"type": "string", "title": "Sketch (empty: the one being edited, or the only one)", "default": ""},
+            "paper": {"type": "string", "title": "Paper", "enum": ["letter", "a4", "legal", "tabloid", "a3"], "default": "letter"},
+            "orientation": {"type": "string", "title": "Orientation", "enum": ["auto", "portrait", "landscape"], "default": "auto"},
+            "margin_mm": {"type": "number", "title": "Margin (mm): what the printer can't reach", "minimum": 3, "maximum": 30, "default": 10},
+            "overlap_mm": {"type": "number", "title": "Overlap between tiled pages (mm)", "minimum": 5, "maximum": 50, "default": 15},
+            "line_mm": {"type": "number", "title": "Line width (mm)", "minimum": 0.05, "maximum": 1, "default": 0.2}
+          }
+        }
+      }
+    ],
+    "limits": {"fuel": 20000000000, "memory_mib": 64, "deadline_ms": 30000}
+  }
+}
