@@ -3,7 +3,7 @@
 Unicode true
 !define NAME "SolidCraft Print Helper"
 !define PRODUCT "Print Sketch for SolidCraft"
-!define VERSION "0.3.1"
+!define VERSION "0.3.2"
 !define EXE "scprint-helper.exe"
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\SolidCraftPrintHelper"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"

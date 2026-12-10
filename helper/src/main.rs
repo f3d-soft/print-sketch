@@ -21,6 +21,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 const WM_TRAY: u32 = WM_APP + 1;
 const TIMER: usize = 1;
+/// Trying the SolidCraft setup again, while it has not succeeded.
+const SETUP_TIMER: usize = 2;
 const MENU_OPEN: usize = 10;
 const MENU_QUIT: usize = 11;
 /// A PDF older than this when the helper starts was meant for an earlier session: deleted, not printed.
@@ -178,7 +180,11 @@ fn menu(hwnd: HWND) {
 extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_TIMER => {
-            tick(hwnd);
+            if wp.0 == SETUP_TIMER {
+                setup_now(hwnd, false);
+            } else {
+                tick(hwnd);
+            }
             LRESULT(0)
         }
         WM_TRAY => {
@@ -209,6 +215,28 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRES
     }
 }
 
+/// Sets SolidCraft up (plugins and folder grant). `first`: the helper just started, so a problem
+/// is shown; later tries (every few minutes while one stands) stay quiet until they succeed.
+fn setup_now(hwnd: HWND, first: bool) {
+    let done = setup::ensure_plugins();
+    if done.changed.iter().any(|c| !c.starts_with("removed")) {
+        balloon(hwnd, "Print Sketch is ready in SolidCraft", "Sketch tab > Print sketch. If SolidCraft is open, restart it to see the button.");
+    }
+    unsafe {
+        match done.problem {
+            Some(p) => {
+                SetTimer(Some(hwnd), SETUP_TIMER, 5 * 60 * 1000, None);
+                if first {
+                    message(hwnd, &p, MB_ICONWARNING);
+                }
+            }
+            None => {
+                let _ = KillTimer(Some(hwnd), SETUP_TIMER);
+            }
+        }
+    }
+}
+
 fn open_folder() {
     let dir = folder();
     let _ = std::fs::create_dir_all(&dir);
@@ -228,8 +256,12 @@ fn main() {
     }
     // Set up the plugins and stop (for testing, and for an installer that wants to wait for it).
     if args.get(1).map(String::as_str) == Some("--setup") {
-        let changed = setup::ensure_plugins();
-        log(&format!("--setup: {}", if changed.is_empty() { "nothing to do".to_string() } else { changed.join(", ") }));
+        let done = setup::ensure_plugins();
+        log(&format!(
+            "--setup: {}{}",
+            if done.changed.is_empty() { "nothing to do".to_string() } else { done.changed.join(", ") },
+            done.problem.map(|p| format!("; problem: {p}")).unwrap_or_default()
+        ));
         return;
     }
     if args.get(1).map(String::as_str) == Some("--print-to") && args.len() >= 4 {
@@ -283,16 +315,10 @@ fn main() {
             return;
         };
         tray(hwnd, true);
-        // Make sure SolidCraft has the plugins, with Print Sketch's folder granted.
-        let changed = setup::ensure_plugins();
-        if changed.iter().any(|c| !c.starts_with("removed")) {
-            balloon(
-                hwnd,
-                "Print Sketch is ready in SolidCraft",
-                "Sketch tab > Print sketch. If SolidCraft is open, restart it to see the button.",
-            );
-        }
         SetTimer(Some(hwnd), TIMER, 500, None);
+        // Make sure SolidCraft has the plugins, with Print Sketch's folder granted; say so when it
+        // can't, and keep trying.
+        setup_now(hwnd, true);
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             let _ = TranslateMessage(&msg);

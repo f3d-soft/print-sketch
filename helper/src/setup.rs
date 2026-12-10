@@ -17,22 +17,33 @@ const RETIRED: &[&str] = &["sketch-print"];
 const PRINT_PLUGIN: &str = "print-sketch";
 const PRINT_GRANT: &str = "print";
 
+/// SolidCraft's command line: in Program Files, a per-user install, wherever the app's App Paths
+/// entry (machine or user) puts solidcraft.exe, or on the PATH.
 fn cli() -> Option<PathBuf> {
-    let fixed = PathBuf::from(r"C:\Program Files\SolidCraft\solidcraft-cli.exe");
-    if fixed.is_file() {
-        return Some(fixed);
+    let mut places = vec![PathBuf::from(r"C:\Program Files\SolidCraft\solidcraft-cli.exe")];
+    if let Some(pf) = std::env::var_os("ProgramFiles") {
+        places.push(PathBuf::from(pf).join("SolidCraft").join("solidcraft-cli.exe"));
     }
-    // Wherever the app is installed: its App Paths entry names solidcraft.exe.
-    let out = quiet(Command::new("reg").args([
-        "query",
-        r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\solidcraft.exe",
-        "/ve",
-    ]))
-    .ok()?;
-    let line = out.lines().find(|l| l.contains("REG_SZ"))?;
-    let exe = line.split("REG_SZ").nth(1)?.trim().trim_matches('"');
-    let c = Path::new(exe).parent()?.join("solidcraft-cli.exe");
-    c.is_file().then_some(c)
+    if let Some(la) = std::env::var_os("LOCALAPPDATA") {
+        places.push(PathBuf::from(&la).join("Programs").join("SolidCraft").join("solidcraft-cli.exe"));
+        places.push(PathBuf::from(&la).join("SolidCraft").join("solidcraft-cli.exe"));
+    }
+    if let Some(c) = places.into_iter().find(|p| p.is_file()) {
+        return Some(c);
+    }
+    for hive in ["HKLM", "HKCU"] {
+        let key = format!(r"{hive}\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\solidcraft.exe");
+        if let Ok(out) = quiet(Command::new("reg").args(["query", &key, "/ve"])) {
+            if let Some(exe) = out.lines().find(|l| l.contains("REG_SZ")).and_then(|l| l.split("REG_SZ").nth(1)) {
+                let c = Path::new(exe.trim().trim_matches('"')).parent().map(|d| d.join("solidcraft-cli.exe"));
+                if let Some(c) = c.filter(|c| c.is_file()) {
+                    return Some(c);
+                }
+            }
+        }
+    }
+    let out = quiet(Command::new("where").arg("solidcraft-cli.exe")).ok()?;
+    out.lines().map(|l| PathBuf::from(l.trim())).find(|p| p.is_file())
 }
 
 /// Runs a command with no console window; its standard output.
@@ -122,17 +133,28 @@ fn newer(a: &str, b: &str) -> bool {
     parts(a) > parts(b)
 }
 
-/// Installs or updates the bundled plugins where needed. Returns what it changed, for a word to
-/// the user; an empty list when all was already in place.
-pub fn ensure_plugins() -> Vec<String> {
-    let mut changed = Vec::new();
+/// What a setup did: what it changed, and what kept it from finishing, in the user's words.
+#[derive(Default)]
+pub struct Setup {
+    pub changed: Vec<String>,
+    pub problem: Option<String>,
+}
+
+/// Installs or updates the bundled plugins where needed.
+pub fn ensure_plugins() -> Setup {
+    let mut out = Setup::default();
     let zips = bundled();
     if zips.is_empty() {
-        return changed;
+        out.problem = Some("The Print Sketch plugin is missing from the helper's folder. Install Print Sketch for SolidCraft again.".into());
+        log("setup: no plugin zips beside the helper");
+        return out;
     }
     let Some(cli) = cli() else {
         log("setup: SolidCraft is not installed (no solidcraft-cli.exe); the plugins wait for it");
-        return changed;
+        out.problem = Some(
+            "SolidCraft wasn't found on this PC, so Print Sketch could not be added to it.\n\nInstall SolidCraft 0.60 or newer. The helper tries again every few minutes, and at every logon.".into(),
+        );
+        return out;
     };
     let dir = folder();
     let _ = std::fs::create_dir_all(&dir);
@@ -141,7 +163,7 @@ pub fn ensure_plugins() -> Vec<String> {
             match run(&cli, "plugin.remove", &serde_json::json!({"id": id})) {
                 Ok(_) => {
                     log(&format!("setup: removed {id}, which this version no longer ships"));
-                    changed.push(format!("removed {id}"));
+                    out.changed.push(format!("removed {id}"));
                 }
                 Err(e) => log(&format!("setup: could not remove {id}: {e}")),
             }
@@ -171,12 +193,18 @@ pub fn ensure_plugins() -> Vec<String> {
         match result {
             Ok(_) => {
                 log(&format!("setup: installed {id} {version} (was {})", have.as_deref().unwrap_or("not installed")));
-                changed.push(format!("{id} {version}"));
+                out.changed.push(format!("{id} {version}"));
             }
-            Err(e) => log(&format!("setup: could not install {id} {version}: {e}")),
+            Err(e) => {
+                log(&format!("setup: could not install {id} {version}: {e}"));
+                out.problem = Some(format!(
+                    "Print Sketch could not be added to SolidCraft:\n\n{}\n\nThis needs SolidCraft 0.60 or newer. The helper tries again every few minutes, and at every logon.",
+                    e.chars().take(400).collect::<String>()
+                ));
+            }
         }
     }
-    changed
+    out
 }
 
 /// Takes the bundled plugins out of SolidCraft (the uninstaller runs this).
